@@ -1052,7 +1052,7 @@ public class TLDDocGenerator {
             if( name == null ) name = shortName;
             println( "Generating docs for " + name + "..." );
             shortNames.add( shortName );
-            File outDir = new File( this.outputDirectory, shortName );
+            File outDir = resolveOutputFile( this.outputDirectory, shortName );
             outDir.mkdir();
             
             // Generate information for each TLD:
@@ -1111,13 +1111,13 @@ public class TLDDocGenerator {
      */
     private void generateTagDetail( File outDir, String shortName, 
         String tagName ) 
-        throws IOException, TransformerException
+        throws IOException, GeneratorException, TransformerException
     {
         HashMap parameters = new HashMap();
         parameters.put( "tlddoc-shortName", shortName );
         parameters.put( "tlddoc-tagName", tagName );
         
-        generatePage( new File( outDir, tagName + ".html" ),
+        generatePage( resolveOutputFile( outDir, tagName + ".html" ),
             RESOURCE_PATH + "/tag.html.xsl", parameters );
     }
     
@@ -1128,14 +1128,37 @@ public class TLDDocGenerator {
      */
     private void generateFunctionDetail( File outDir, String shortName, 
         String functionName ) 
-        throws IOException, TransformerException
+        throws IOException, GeneratorException, TransformerException
     {
         HashMap parameters = new HashMap();
         parameters.put( "tlddoc-shortName", shortName );
         parameters.put( "tlddoc-functionName", functionName );
         
-        generatePage( new File( outDir, functionName + ".fn.html" ),
+        generatePage( resolveOutputFile( outDir, functionName + ".fn.html" ),
             RESOURCE_PATH + "/function.html.xsl", parameters );
+    }
+    
+    /**
+     * Resolves the given name, which comes from the tag library descriptor,
+     * against the given output directory.  The name is used as a file name,
+     * so it has to denote a direct child of that directory.  A name that
+     * contains a path separator or a parent directory reference would
+     * otherwise place generated files outside of the output directory.
+     *
+     * @param dir The output directory the file belongs in
+     * @param name The file name, as taken from the tag library descriptor
+     */
+    private File resolveOutputFile( File dir, String name )
+        throws GeneratorException
+    {
+        File result = new File( dir, name );
+        if( !dir.toPath().toAbsolutePath().normalize().equals(
+            result.toPath().toAbsolutePath().normalize().getParent() ) )
+        {
+            throw new GeneratorException( "Error: '" + name +
+                "' is not a valid name in a tag library descriptor." );
+        }
+        return result;
     }
     
     /**
